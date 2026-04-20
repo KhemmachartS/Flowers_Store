@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BU-Flower Store Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Kanit', sans-serif; }</style>
+</head>
+<body class="bg-gray-100 min-h-screen pb-20">
+    <nav class="bg-purple-700 text-white p-5 shadow-xl mb-10">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-3xl font-bold tracking-tight">🌸 BU-Flower Store</h1>
+            <div class="flex items-center space-x-4">
+                <span class="bg-orange-500 px-4 py-1 rounded-full text-sm font-semibold shadow">Admin Panel</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4">
+        <div class="bg-white p-8 rounded-3xl shadow-lg mb-12 border-t-8 border-orange-500">
+            <h2 class="text-2xl font-bold mb-6 text-purple-900">เพิ่มรายการดอกไม้ใหม่</h2>
+            <form action="/add_flower" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <input type="text" name="name" placeholder="ชื่อดอกไม้" class="border-2 border-gray-200 p-3 rounded-xl focus:border-purple-500 outline-none transition" required>
+                <input type="number" name="price" placeholder="ราคา (บาท)" class="border-2 border-gray-200 p-3 rounded-xl focus:border-purple-500 outline-none" required>
+                <input type="number" name="stock" placeholder="จำนวนสต็อก" class="border-2 border-gray-200 p-3 rounded-xl focus:border-purple-500 outline-none" required>
+                <select name="category_id" class="border-2 border-gray-200 p-3 rounded-xl focus:border-purple-500 outline-none cursor-pointer">
+                    {% for cat in categories %}
+                    <option value="{{ cat.CategoryID }}">{{ cat.CategoryName }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="bg-purple-600 hover:bg-purple-800 text-white font-bold py-3 rounded-xl shadow-md transition transform hover:scale-105">
+                    บันทึกข้อมูล
+                </button>
+            </form>
+        </div>
+
+        <h2 class="text-3xl font-bold mb-8 text-gray-800 border-l-8 border-purple-600 pl-4">รายการสินค้าทั้งหมด</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {% for flower in flowers %}
+            <div class="bg-white rounded-3xl shadow-md overflow-hidden hover:shadow-2xl transition duration-300">
+                <div class="h-48 bg-orange-50 flex items-center justify-center text-6xl">🌻</div>
+                <div class="p-6">
+                    <span class="text-purple-600 text-xs font-bold uppercase tracking-widest">{{ flower.CategoryName }}</span>
+                    <h3 class="text-2xl font-bold text-gray-900 mt-1">{{ flower.name }}</h3>
+                    <div class="mt-4 flex justify-between items-baseline">
+                        <span class="text-gray-500 text-sm">ราคา</span>
+                        <span class="text-2xl font-bold text-orange-600">{{ "{:,.2f}".format(flower.price) }} ฿</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mt-1 text-right">คงเหลือ: {{ flower.stock }} ชิ้น</p>
+                    
+                    <div class="mt-6 flex gap-3">
+                        <button onclick="openEditModal('{{ flower.id }}', '{{ flower.name }}', '{{ flower.price }}', '{{ flower.stock }}', '{{ flower.CategoryID }}')" 
+                                class="flex-1 bg-purple-100 text-purple-700 font-bold py-2 rounded-xl hover:bg-purple-200 transition">แก้ไข</button>
+                        <a href="/delete_flower/{{ flower.id }}" onclick="return confirm('ต้องการลบรายการนี้ใช่ไหม?')" 
+                          class="flex-1 bg-red-50 text-red-600 font-bold py-2 rounded-xl text-center hover:bg-red-100 transition">ลบ</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="editModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl transform transition-all scale-100">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-purple-800">📝 แก้ไขข้อมูล</h2>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 font-bold text-2xl">&times;</button>
+            </div>
+            <form id="editForm" method="POST" class="space-y-4">
+                <div>
+                    <label class="text-sm font-bold text-gray-600 ml-1">ชื่อดอกไม้</label>
+                    <input type="text" name="name" id="edit_name" class="w-full border-2 p-3 rounded-xl mt-1 focus:border-orange-500 outline-none" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-bold text-gray-600 ml-1">ราคา</label>
+                        <input type="number" name="price" id="edit_price" class="w-full border-2 p-3 rounded-xl mt-1 focus:border-orange-500 outline-none" required>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600 ml-1">สต็อก</label>
+                        <input type="number" name="stock" id="edit_stock" class="w-full border-2 p-3 rounded-xl mt-1 focus:border-orange-500 outline-none" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm font-bold text-gray-600 ml-1">หมวดหมู่</label>
+                    <select name="category_id" id="edit_category" class="w-full border-2 p-3 rounded-xl mt-1 focus:border-orange-500 outline-none">
+                        {% for cat in categories %}
+                        <option value="{{ cat.CategoryID }}">{{ cat.CategoryName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex gap-3 mt-8">
+                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-xl font-bold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 bg-orange-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-orange-200 hover:bg-orange-600">บันทึกใหม่</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModal(id, name, price, stock, catId) {
+            document.getElementById('editForm').action = '/edit_flower/' + id;
+            document.getElementById('edit_name').value = name;
+            document.getElementById('edit_price').value = price;
+            document.getElementById('edit_stock').value = stock;
+            document.getElementById('edit_category').value = catId;
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
